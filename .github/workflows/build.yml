@@ -1,0 +1,29 @@
+name: Rakit aplikasi
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: mariadb:10.11
+        env: { MARIADB_ROOT_PASSWORD: hanya-uji, MARIADB_DATABASE: uji }
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
+    env:
+      DB_CONNECTION: mariadb
+      DB_HOST: 127.0.0.1
+      DB_DATABASE: uji
+      DB_USERNAME: root
+      DB_PASSWORD: hanya-uji
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.3' }
+      - run: composer create-project laravel/laravel app "^13.0" --no-interaction
+      - run: unzip -o overlay.zip -d app && rm -f app/tests/Feature/ExampleTest.php
+      - run: php artisan test
+        working-directory: app
+      - run: zip -qr ../sarapan-pos.zip . -x .env 'database/*.sqlite'
+        working-directory: app
+      - uses: actions/upload-artifact@v4
+        with: { name: sarapan-pos-tahap2, path: sarapan-pos.zip }
